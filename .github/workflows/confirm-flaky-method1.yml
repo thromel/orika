@@ -1,0 +1,47 @@
+name: Confirm Flaky Test In Project CI (Method 1)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - romel/part3-method1
+
+jobs:
+  confirm-flaky:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+
+      - name: Regular run (expected pass)
+        run: |
+          mvn -pl core test \
+            -Dtest=ma.glasnost.orika.test.metadata.ScoringClassMapBuilderTest#testClassMapBuilderExtension \
+            -DfailIfNoTests=false \
+            -DskipITs -DskipIT \
+            -Drat.skip=true -Dlicense.skip=true -Dcheckstyle.skip=true -Denforcer.skip=true -Dspotbugs.skip=true -Dspotless.check.skip=true
+
+      - name: NonDex run (expected fail)
+        id: nondex
+        continue-on-error: true
+        run: |
+          mvn -pl core edu.illinois:nondex-maven-plugin:2.1.1:nondex \
+            -Dtest=ma.glasnost.orika.test.metadata.ScoringClassMapBuilderTest#testClassMapBuilderExtension \
+            -DnondexRuns=20 \
+            -DskipITs -DskipIT \
+            -Drat.skip=true -Dlicense.skip=true -Dcheckstyle.skip=true -Denforcer.skip=true -Dspotbugs.skip=true -Dspotless.check.skip=true
+
+      - name: Assert NonDex failure was observed
+        run: |
+          if [ "${{ steps.nondex.outcome }}" != "failure" ]; then
+            echo "Expected NonDex failure, but step outcome was: ${{ steps.nondex.outcome }}"
+            exit 1
+          fi
