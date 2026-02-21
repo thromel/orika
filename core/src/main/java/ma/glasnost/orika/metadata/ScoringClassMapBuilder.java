@@ -273,7 +273,8 @@ public class ScoringClassMapBuilder<A, B> extends ClassMapBuilder<A, B> {
         Set<String> unmatchedFields = new LinkedHashSet<>(this.getPropertiesForTypeA());
         unmatchedFields.remove("class");
         
-        for (FieldMatchScore score : matchScores) {
+        while (!matchScores.isEmpty()) {
+            FieldMatchScore score = matchScores.poll();
             
             if (!this.getMappedPropertiesForTypeA().contains(score.propertyA.getExpression())
                     && !this.getMappedPropertiesForTypeB().contains(score.propertyB.getExpression())) {
@@ -490,7 +491,8 @@ public class ScoringClassMapBuilder<A, B> extends ClassMapBuilder<A, B> {
             }
             
             double score = 0.0d;
-            for (WordPair w: orderedPairs) {
+            while (!orderedPairs.isEmpty()) {
+                WordPair w = orderedPairs.poll();
                 if (aWordsRemaining.contains(w.aWord) && bWordsRemaining.contains(w.bWord)) {
                     score += w.score;
                     aWordsRemaining.remove(w.aWord);
@@ -542,14 +544,15 @@ public class ScoringClassMapBuilder<A, B> extends ClassMapBuilder<A, B> {
              * @see java.lang.Comparable#compareTo(java.lang.Object)
              */
             public int compareTo(WordPair o) {
-                double score = this.score - o.score;
-                if (score < 0) {
-                    return 1;
-                } else if (score > 0) {
-                    return -1;
-                } else {
-                    return 0;
+                int comparison = Double.compare(o.score, this.score);
+                if (comparison != 0) {
+                    return comparison;
                 }
+                comparison = this.aWord.compareTo(o.aWord);
+                if (comparison != 0) {
+                    return comparison;
+                }
+                return this.bWord.compareTo(o.bWord);
             }
             
             public String toString() {
@@ -702,7 +705,15 @@ public class ScoringClassMapBuilder<A, B> extends ClassMapBuilder<A, B> {
             /*
              * Higher scores are better, and should be ordered first ("lower")
              */
-            return Double.compare(that.score, this.score);
+            int comparison = Double.compare(that.score, this.score);
+            if (comparison != 0) {
+                return comparison;
+            }
+            comparison = this.propertyA.getExpression().compareTo(that.propertyA.getExpression());
+            if (comparison != 0) {
+                return comparison;
+            }
+            return this.propertyB.getExpression().compareTo(that.propertyB.getExpression());
         }
         
         private int computeHashCode() {
